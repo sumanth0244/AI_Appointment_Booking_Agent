@@ -45,6 +45,15 @@ async def lifespan(app: FastAPI):
     created = await seed_demo_data()
     print(f"[STARTUP] database ready (demo seed created={created})")
 
+    try:
+        from mock_clinic_service.database import init_mock_clinic_db
+        from mock_clinic_service.main import seed_initial_data
+        await init_mock_clinic_db()
+        await seed_initial_data()
+        print("[STARTUP] mock clinic service database ready")
+    except Exception as exc:
+        print(f"[STARTUP] mock clinic init: {exc}")
+
     global _scheduler
     try:
         from apscheduler.schedulers.asyncio import AsyncIOScheduler
