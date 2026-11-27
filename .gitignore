@@ -1,0 +1,68 @@
+# Environment & Secret Files (CONFIDENTIAL)
+.env
+.env.*
+*.env
+*.env.local
+*.env.*.local
+!.env.example
+
+# Google Cloud & Service Account Credentials (CONFIDENTIAL)
+google_service_account.json
+*service_account*.json
+*credentials*.json
+*secret*.json
+client_secret*.json
+*.pem
+*.key
+*.p12
+
+# Database Files
+*.db
+*.sqlite
+*.sqlite3
+foxwel.db
+mock_clinic.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+
+# Generated Documents & User Receipts
+*.pdf
+receipts/
+
+# Test & Coverage Artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.nox/
+.tox/
+
+# Archives & Temporary Artifacts
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# Logs
+*.log
+logs/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini

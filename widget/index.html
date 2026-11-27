@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Foxwel Dental Studio · AI Booking Assistant</title>
+<meta name="description" content="Book a confirmed dental appointment in under 2 minutes with Aria, the AI booking assistant."/>
+<style>
+  :root{--brand:#0ea5e9;--brand-dark:#0369a1;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f8fafc}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+  header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+  .logo .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand-dark));color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .nav-links{display:flex;gap:26px;font-size:14px;font-weight:600;color:#475569}
+  .nav-links a:hover{color:var(--brand-dark)}
+  .nav-cta{background:linear-gradient(135deg,var(--brand),var(--brand-dark));color:#fff;padding:10px 18px;border-radius:11px;font-weight:700;font-size:14px;border:0;cursor:pointer}
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:64px 0 56px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:12.5px;padding:7px 14px;border-radius:999px;margin-bottom:18px}
+  .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+  h1{font-size:clamp(34px,4.4vw,52px);line-height:1.08;margin:0 0 18px;letter-spacing:-1.2px}
+  h1 .accent{background:linear-gradient(135deg,var(--brand),var(--brand-dark));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:18px;color:#475569;margin:0 0 26px;max-width:520px}
+  .hero-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border-radius:13px;font-weight:700;font-size:15px;border:0;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand-dark));color:#fff;box-shadow:0 12px 28px rgba(3,105,161,.3)}
+  .btn-ghost{background:#fff;color:var(--brand-dark);border:1.5px solid var(--line)}
+  .trust{display:flex;gap:22px;margin-top:30px;flex-wrap:wrap}
+  .trust div{font-size:13px;color:var(--muted)}
+  .trust b{display:block;font-size:20px;color:var(--ink)}
+  .hero-media{position:relative}
+  .hero-media img{width:100%;border-radius:26px;box-shadow:0 30px 70px rgba(2,32,71,.25);display:block;object-fit:cover;aspect-ratio:4/4.4}
+  .float-card{position:absolute;background:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 18px 40px rgba(2,32,71,.18);font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;animation:float 4s ease-in-out infinite}
+  .float-card.one{top:22px;left:-18px}
+  .float-card.two{bottom:26px;right:-14px;animation-delay:1.4s}
+  .float-card .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .fc-green{background:#dcfce7;color:#166534}.fc-blue{background:#e0f2fe;color:#0369a1}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  section{padding:56px 0}
+  .section-head{text-align:center;max-width:640px;margin:0 auto 40px}
+  .section-head h2{font-size:clamp(26px,3vw,36px);margin:0 0 10px;letter-spacing:-.6px}
+  .section-head p{color:var(--muted);font-size:16px;margin:0}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .feature{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;transition:transform .18s,box-shadow .18s}
+  .feature:hover{transform:translateY(-4px);box-shadow:0 20px 44px rgba(2,32,71,.1)}
+  .feature .ico{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px;background:linear-gradient(135deg,#e0f2fe,#bae6fd)}
+  .feature h3{margin:0 0 8px;font-size:18px}
+  .feature p{margin:0;color:var(--muted);font-size:14px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:step}
+  .step{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;position:relative}
+  .step:before{counter-increment:step;content:counter(step);position:absolute;top:-14px;left:20px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand-dark));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+  .step h4{margin:8px 0 6px;font-size:15px}
+  .step p{margin:0;font-size:13px;color:var(--muted)}
+  .embed{background:#0f172a;color:#e2e8f0;border-radius:20px;padding:26px;overflow:auto}
+  .embed h3{margin:0 0 6px;color:#fff;font-size:18px}
+  .embed p{margin:0 0 16px;color:#94a3b8;font-size:14px}
+  .embed pre{margin:0 0 18px;background:#020617;border:1px solid #1e293b;border-radius:12px;padding:16px;font-size:12.5px;line-height:1.6;overflow:auto;color:#7dd3fc}
+  .embed code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tab{padding:7px 14px;border-radius:9px;font-size:13px;font-weight:700;background:#1e293b;color:#94a3b8;border:0;cursor:pointer}
+  .tab.active{background:var(--brand);color:#fff}
+  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:13px;text-align:center}
+  @media(max-width:900px){.hero{grid-template-columns:1fr;gap:32px;padding:40px 0}.grid{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.nav-links{display:none}}
+  @media(max-width:600px){.grid,.steps{grid-template-columns:1fr}.hero-media img{aspect-ratio:4/3}}
+</style>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="logo"><span class="mark">F</span> Foxwel Dental</div>
+    <nav class="nav-links">
+      <a href="#features">Why Aria</a>
+      <a href="#how">How it works</a>
+      <a href="#embed">Embed</a>
+      <a href="/admin">Admin</a>
+    </nav>
+    <button class="nav-cta" onclick="window.FoxwelBooking.open()">Book appointment</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> AI booking assistant · live now</div>
+      <h1>Book a confirmed dental visit in <span class="accent">under 2 minutes</span></h1>
+      <p class="lead">Meet Aria — a multilingual AI assistant that finds the best slot, verifies your phone, takes payment and confirms your appointment. No phone calls. No waiting on hold.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="window.FoxwelBooking.open()">
+          💬 Chat with Aria
+        </button>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="trust">
+        <div><b>2 min</b> average booking time</div>
+        <div><b>24/7</b> always available</div>
+        <div><b>3</b> languages supported</div>
+        <div><b>100%</b> refundable up to 24h</div>
+      </div>
+    </div>
+    <div class="hero-media">
+      <img src="https://images.unsplash.com/photo-1629909615184-74f495363b67?auto=format&fit=crop&w=900&q=80" alt="Modern dental clinic"/>
+      <div class="float-card one"><span class="ico fc-green">✓</span> Slot held for 5 min</div>
+      <div class="float-card two"><span class="ico fc-blue">🎙️</span> Voice &amp; 3 languages</div>
+    </div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Everything a front desk does — automated</h2>
+      <p>A complete booking journey with the safety guardrails a clinic needs.</p>
+    </div>
+    <div class="grid">
+      <div class="feature"><div class="ico">🧠</div><h3>Smart slot finder</h3><p>Predicts real waiting-room delays from past visits and recommends the slot with the shortest wait.</p></div>
+      <div class="feature"><div class="ico">🔒</div><h3>Atomic slot locking</h3><p>Redis-backed SETNX locks prevent double-booking even when two patients tap the same slot at once.</p></div>
+      <div class="feature"><div class="ico">📱</div><h3>OTP verification</h3><p>Phone verified before payment. Rate-limited, expiring codes keep bookings genuine and spam-free.</p></div>
+      <div class="feature"><div class="ico">💳</div><h3>Razorpay payments</h3><p>Secure payment with automatic refunds based on your cancellation policy. Mock mode for demos.</p></div>
+      <div class="feature"><div class="ico">🎙️</div><h3>Voice-first, multilingual</h3><p>Speak in English, Hindi or Kannada. Whisper transcription and neural TTS, with browser fallback.</p></div>
+      <div class="feature"><div class="ico">🦷</div><h3>Visual symptom routing</h3><p>Tap a tooth on the interactive chart and Aria suggests the right service and specialist.</p></div>
+      <div class="feature"><div class="ico">🚨</div><h3>Emergency guardrails</h3><p>Detects red-flag symptoms and immediately directs patients to call emergency services.</p></div>
+      <div class="feature"><div class="ico">📅</div><h3>Calendar invites</h3><p>Confirmation SMS plus a one-tap .ics calendar download and live queue status.</p></div>
+      <div class="feature"><div class="ico">🔁</div><h3>Proactive follow-ups</h3><p>Automatically reminds patients when a cleaning or follow-up is due, with a one-tap booking link.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="section-head"><h2>Four steps to a confirmed slot</h2><p>Safe by design: hold → verify → pay → confirm.</p></div>
+    <div class="steps">
+      <div class="step"><h4>Pick a slot</h4><p>Choose a service or tap the symptom chart. Aria shows smart-ranked times.</p></div>
+      <div class="step"><h4>Verify phone</h4><p>Enter your number, receive a 6-digit OTP, and confirm it's really you.</p></div>
+      <div class="step"><h4>Pay securely</h4><p>Pay the consultation fee via Razorpay. The slot stays held while you pay.</p></div>
+      <div class="step"><h4>Get confirmed</h4><p>Instant confirmation, SMS, calendar invite and live queue updates.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="embed">
+  <div class="wrap">
+    <div class="section-head"><h2>Drop it into any website</h2><p>One script tag. Works with plain HTML, React, WordPress, Shopify and Webflow.</p></div>
+    <div class="embed">
+      <h3>Add the widget</h3>
+      <p>Paste this before <code>&lt;/body&gt;</code>. Replace the host with your deployment URL.</p>
+      <div class="tabs">
+        <button class="tab active" data-tab="html">HTML</button>
+        <button class="tab" data-tab="react">React</button>
+        <button class="tab" data-tab="wp">WordPress</button>
+      </div>
+      <pre id="embed-code"><code>&lt;script src="https://your-host/widget.js"
+        data-clinic="clinic_demo"&gt;&lt;/script&gt;</code></pre>
+      <p style="margin-top:14px">Then open it programmatically from any button:</p>
+      <pre><code>window.FoxwelBooking.open();</code></pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Foxwel Dental Studio · 42 MG Road, Indiranagar, Bengaluru 560038 · Built with the Foxwel AI Booking Agent
+  </div>
+</footer>
+
+<!-- ── The widget ─────────────────────────────────────────────────────── -->
+<script src="/widget.js?v=20261128rcpt" data-clinic="clinic_demo"></script>
+
+<script>
+  // Embed snippet tabs
+  var snippets = {
+    html: '<script src="https://your-host/widget.js"\n        data-clinic="clinic_demo"><\/script>',
+    react: 'import { useEffect } from "react";\n\nexport default function App() {\n  useEffect(() => {\n    const s = document.createElement("script");\n    s.src = "https://your-host/widget.js";\n    s.dataset.clinic = "clinic_demo";\n    document.body.appendChild(s);\n  }, []);\n  return <button onClick={() => window.FoxwelBooking.open()}>\n    Book appointment\n  </button>;\n}',
+    wp: '<!-- Add to a Custom HTML block in WordPress -->\n<script src="https://your-host/widget.js"\n        data-clinic="clinic_demo"><\/script>\n<a href="#" onclick="window.FoxwelBooking.open();return false;">\n  Book appointment\n</a>'
+  };
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (x) { x.classList.remove("active"); });
+      t.classList.add("active");
+      document.getElementById("embed-code").textContent = snippets[t.dataset.tab];
+    });
+  });
+</script>
+</body>
+</html>

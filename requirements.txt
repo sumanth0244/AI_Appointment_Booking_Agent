@@ -1,0 +1,30 @@
+# Core web framework & HTTP client
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+httpx==0.28.1
+
+# Data layer
+sqlalchemy[asyncio]==2.0.36
+aiosqlite==0.20.0
+asyncpg==0.30.0
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# Optional cache / locks (falls back to in-memory if absent)
+redis==5.2.1
+
+# Optional integrations (all degrade gracefully when keys are absent)
+razorpay==1.4.2
+twilio==9.4.1
+openai==1.59.6
+google-api-python-client==2.158.0
+google-auth==2.37.0
+reportlab>=4.0.0
+
+# Scheduling for the proactive follow-up engine
+apscheduler==3.11.0
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.2

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Foxwel — Clinic Admin</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121c2e; --panel2:#0f1727; --line:#1e2b42;
+    --txt:#e6edf7; --muted:#8ea1bd; --accent:#0ea5e9; --accent2:#22d3ee;
+    --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:
+    radial-gradient(1200px 600px at 10% -10%, #12233d 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, #0e2b33 0%, transparent 55%), var(--bg);
+    color:var(--txt);min-height:100vh}
+  a{color:var(--accent2);text-decoration:none}
+  header{display:flex;align-items:center;gap:16px;padding:18px 26px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:rgba(11,18,32,.82);backdrop-filter:blur(12px);z-index:20}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-size:20px;box-shadow:0 6px 18px rgba(14,165,233,.35)}
+  .clinic-pill{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .clinic-pill input{background:var(--panel);border:1px solid var(--line);color:var(--txt);
+    padding:7px 10px;border-radius:9px;font-size:13px;width:150px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px}
+  nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:22px}
+  nav.tabs button{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    padding:10px 16px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;transition:.15s}
+  nav.tabs button:hover{color:var(--txt);border-color:#2b3d5c}
+  nav.tabs button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121e;border-color:transparent}
+  .view{display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px 20px}
+  .card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .card .v{font-size:30px;font-weight:800;margin-top:8px;background:linear-gradient(135deg,#fff,#9fd7ff);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:22px}
+  .panel h3{margin:0 0 16px;font-size:16px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  tbody tr:hover{background:rgba(14,165,233,.06)}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}
+  .b-green{background:rgba(34,197,94,.16);color:#4ade80}
+  .b-amber{background:rgba(245,158,11,.16);color:#fbbf24}
+  .b-red{background:rgba(239,68,68,.16);color:#f87171}
+  .b-blue{background:rgba(14,165,233,.16);color:#38bdf8}
+  .b-gray{background:rgba(148,163,184,.16);color:#cbd5e1}
+  button.act{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:6px 11px;
+    border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:.15s}
+  button.act:hover{border-color:var(--accent)}
+  button.act.danger:hover{border-color:var(--red);color:#fca5a5}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121e;border:none;
+    padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer;font-size:13.5px}
+  button.primary:hover{filter:brightness(1.08)}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .row input,.row select,.row textarea{background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    padding:9px 12px;border-radius:9px;font-size:13px;font-family:inherit}
+  .row input:focus,.row select:focus,.row textarea:focus{outline:none;border-color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .muted{color:var(--muted);font-size:12.5px}
+  .empty{color:var(--muted);text-align:center;padding:26px;font-size:13px}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--panel);border:1px solid var(--line);
+    border-left:3px solid var(--green);padding:14px 18px;border-radius:10px;font-size:13.5px;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(10px);transition:.25s;z-index:50;max-width:340px}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{border-left-color:var(--red)}
+  .modal-bg{position:fixed;inset:0;background:rgba(4,8,16,.72);display:none;place-items:center;z-index:40;padding:20px}
+  .modal-bg.show{display:grid}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(560px,100%);max-height:90vh;overflow:auto}
+  .modal h3{margin-top:0}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .field input,.field textarea,.field select{width:100%;background:var(--panel2);border:1px solid var(--line);
+    color:var(--txt);padding:9px 12px;border-radius:9px;font-size:13px;font-family:inherit}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+  .right{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+  code{background:var(--panel2);padding:2px 6px;border-radius:6px;font-size:12px;color:#7dd3fc}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">🦷</div> Foxwel Admin</div>
+  <div class="clinic-pill">
+    <span class="dot" id="statusDot"></span>
+    <span>Clinic</span>
+    <input id="clinicId" value="clinic_demo" />
+    <button class="act" onclick="switchClinic()">Load</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" id="tabs">
+    <button data-v="dashboard" class="active">📊 Dashboard</button>
+    <button data-v="bookings">📅 Bookings</button>
+    <button data-v="doctors">👨‍⚕️ Doctors</button>
+    <button data-v="services">🩺 Services</button>
+    <button data-v="holidays">🏖️ Holidays</button>
+    <button data-v="faqs">💬 FAQs</button>
+    <button data-v="followups">🔔 Follow-ups</button>
+    <button data-v="audit">🛡️ Audit Log</button>
+    <button data-v="settings">⚙️ Settings</button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="v-dashboard">
+    <div class="cards" id="statCards"></div>
+    <div class="panel">
+      <h3>Recent Bookings</h3>
+      <div id="recentBookings"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- BOOKINGS -->
+  <section class="view" id="v-bookings">
+    <div class="panel">
+      <div class="row">
+        <h3 style="margin:0">All Bookings</h3>
+        <select id="bookingStatus" onchange="loadBookings()">
+          <option value="">All statuses</option>
+          <option value="CONFIRMED">Confirmed</option>
+          <option value="HELD">Held</option>
+          <option value="CANCELLED">Cancelled</option>
+          <option value="PAYMENT_PENDING">Payment pending</option>
+        </select>
+        <button class="act" onclick="loadBookings()">↻ Refresh</button>
+      </div>
+      <div id="bookingsTable"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- DOCTORS -->
+  <section class="view" id="v-doctors">
+    <div class="panel">
+      <div class="row"><h3 style="margin:0">Doctors</h3>
+        <button class="primary" style="margin-left:auto" onclick="doctorModal()">+ Add Doctor</button></div>
+      <div id="doctorsTable"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section class="view" id="v-services">
+    <div class="panel">
+      <div class="row"><h3 style="margin:0">Services</h3>
+        <button class="primary" style="margin-left:auto" onclick="serviceModal()">+ Add Service</button></div>
+      <div id="servicesTable"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- HOLIDAYS -->
+  <section class="view" id="v-holidays">
+    <div class="panel">
+      <div class="row"><h3 style="margin:0">Holidays / Closures</h3>
+        <button class="primary" style="margin-left:auto" onclick="holidayModal()">+ Add Holiday</button></div>
+      <div id="holidaysTable"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- FAQS -->
+  <section class="view" id="v-faqs">
+    <div class="panel">
+      <div class="row"><h3 style="margin:0">FAQs</h3>
+        <button class="primary" style="margin-left:auto" onclick="faqModal()">+ Add FAQ</button></div>
+      <div id="faqsTable"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- FOLLOWUPS -->
+  <section class="view" id="v-followups">
+    <div class="panel">
+      <h3>Proactive Follow-Up Engine</h3>
+      <p class="muted">Scan confirmed bookings and generate personalised reminders with one-tap rebooking links. A scheduled job also runs daily at 09:00 IST.</p>
+      <div class="row">
+        <button class="primary" onclick="scanFollowups()">🔍 Scan Now</button>
+        <button class="act" onclick="sendFollowups()">📤 Scan &amp; Send</button>
+      </div>
+      <div id="followupResult"></div>
+    </div>
+  </section>
+
+  <!-- AUDIT -->
+  <section class="view" id="v-audit">
+    <div class="panel">
+      <div class="row"><h3 style="margin:0">Audit Log (immutable)</h3>
+        <button class="act" style="margin-left:auto" onclick="loadAudit()">↻ Refresh</button></div>
+      <div id="auditTable"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings">
+    <div class="panel">
+      <h3>Clinic Settings</h3>
+      <div id="settingsForm"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+
+<script>
+const API = ""; // same origin
+let CLINIC = "clinic_demo";
+const $ = (s)=>document.querySelector(s);
+const esc = (s)=> (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function toast(msg, err){
+  const t=$("#toast"); t.textContent=msg; t.className="toast show"+(err?" err":"");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.className="toast",3200);
+}
+async function api(path, opts){
+  const res = await fetch(`${API}/api/v1/admin/${CLINIC}${path}`, Object.assign({
+    headers:{"Content-Type":"application/json"}
+  }, opts||{}));
+  if(!res.ok){ let d; try{d=await res.json()}catch(e){d={detail:res.statusText}} throw new Error(d.detail||"Request failed"); }
+  return res.json();
+}
+function money(n){ return "₹"+Number(n||0).toLocaleString("en-IN"); }
+function dt(iso){ if(!iso) return "—"; const d=new Date(iso); return d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}); }
+
+/* ── tabs ── */
+$("#tabs").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("#v-"+b.dataset.v).classList.add("active");
+  loaders[b.dataset.v] && loaders[b.dataset.v]();
+});
+
+/* ── loaders ── */
+const loaders = {
+  dashboard: loadDashboard, bookings: loadBookings, doctors: loadDoctors,
+  services: loadServices, holidays: loadHolidays, faqs: loadFaqs,
+  followups: ()=>{}, audit: loadAudit, settings: loadSettings
+};
+
+async function loadDashboard(){
+  try{
+    const s = await api("/stats");
+    $("#statCards").innerHTML = [
+      ["Total Bookings", s.total_bookings, ""],
+      ["Confirmed", s.confirmed, "b-green"],
+      ["Upcoming", s.upcoming, "b-blue"],
+      ["Cancelled", s.cancelled, "b-red"],
+      ["Revenue", money(s.revenue), "b-green"],
+      ["Patients", s.patients, ""],
+    ].map(([k,v,c])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    const {bookings} = await api("/bookings");
+    const rows = bookings.slice(0,8);
+    $("#recentBookings").innerHTML = rows.length ? tableBookings(rows) : `<div class="empty">No bookings yet</div>`;
+    $("#statusDot").style.background="var(--green)";
+  }catch(e){ toast(e.message,true); $("#statusDot").style.background="var(--red)"; }
+}
+
+function statusBadge(st){
+  const map={CONFIRMED:"b-green",HELD:"b-amber",CANCELLED:"b-red",PAYMENT_PENDING:"b-blue",RESCHEDULED:"b-blue",EXPIRED:"b-gray"};
+  return `<span class="badge ${map[st]||"b-gray"}">${st}</span>`;
+}
+function tableBookings(rows){
+  return `<table><thead><tr><th>Ref</th><th>Patient</th><th>Phone</th><th>Doctor</th><th>Service</th><th>Slot</th><th>Status</th><th>Amount</th><th>Receipt</th></tr></thead><tbody>`+
+    rows.map(b=>`<tr>
+      <td><code>${esc(b.reference||"—")}</code></td>
+      <td>${esc(b.patient||"—")}</td>
+      <td>${esc(b.phone||"—")}</td>
+      <td>${esc(b.doctor||"—")}</td>
+      <td>${esc(b.service||"—")}</td>
+      <td>${dt(b.slot_start)}</td>
+      <td>${statusBadge(b.status)}</td>
+      <td>${money(b.amount)}</td>
+      <td>${b.status==='confirmed'?`<a href="/api/v1/admin/${clinicId}/receipts/${b.reference}/download" target="_blank" download class="act-btn" style="text-decoration:none;padding:3px 8px;font-size:11px;border-radius:4px;background:#eff6ff;color:#1d4ed8;font-weight:600;display:inline-block">📄 PDF</a>`:'—'}</td>
+    </tr>`).join("")+`</tbody></table>`;
+}
+
+async function loadBookings(){
+  const st = $("#bookingStatus").value;
+  try{
+    const {bookings} = await api("/bookings"+(st?`?status=${st}`:""));
+    $("#bookingsTable").innerHTML = bookings.length ? tableBookings(bookings) : `<div class="empty">No bookings found</div>`;
+  }catch(e){ toast(e.message,true); }
+}
+
+async function loadDoctors(){
+  try{
+    const {doctors} = await api("/doctors");
+    $("#doctorsTable").innerHTML = doctors.length ? `<table><thead><tr><th>Name</th><th>Specialization</th><th>Fee</th><th>Slot (min)</th><th>Active</th><th></th></tr></thead><tbody>`+
+      doctors.map(d=>`<tr>
+        <td><b>${esc(d.name)}</b></td><td>${esc(d.specialization)}</td>
+        <td>${money(d.consultation_fee)}</td><td>${d.slot_duration_minutes}</td>
+        <td>${d.active?'<span class="badge b-green">Active</span>':'<span class="badge b-gray">Off</span>'}</td>
+        <td style="text-align:right"><button class="act" onclick='doctorModal(${JSON.stringify(d)})'>Edit</button>
+        <button class="act danger" onclick="delDoctor('${d.id}')">Delete</button></td>
+      </tr>`).join("")+`</tbody></table>` : `<div class="empty">No doctors</div>`;
+  }catch(e){ toast(e.message,true); }
+}
+
+async function loadServices(){
+  try{
+    const {services} = await api("/services");
+    $("#servicesTable").innerHTML = services.length ? `<table><thead><tr><th>Service</th><th>हिंदी</th><th>ಕನ್ನಡ</th><th>Duration</th><th>Fee</th><th></th></tr></thead><tbody>`+
+      services.map(s=>`<tr>
+        <td><b>${esc(s.name)}</b><div class="muted">${esc(s.description||"")}</div></td>
+        <td>${esc(s.name_hi||"—")}</td><td>${esc(s.name_kn||"—")}</td>
+        <td>${s.duration_minutes} min</td><td>${money(s.fee)}</td>
+        <td style="text-align:right"><button class="act" onclick='serviceModal(${JSON.stringify(s)})'>Edit</button>
+        <button class="act danger" onclick="delService('${s.id}')">Delete</button></td>
+      </tr>`).join("")+`</tbody></table>` : `<div class="empty">No services</div>`;
+  }catch(e){ toast(e.message,true); }
+}
+
+async function loadHolidays(){
+  try{
+    const {holidays} = await api("/holidays");
+    $("#holidaysTable").innerHTML = holidays.length ? `<table><thead><tr><th>Date</th><th>Reason</th><th>Doctor</th><th></th></tr></thead><tbody>`+
+      holidays.map(h=>`<tr><td>${dt(h.date)}</td><td>${esc(h.reason||"—")}</td>
+        <td>${esc(h.doctor_id||"Whole clinic")}</td>
+        <td style="text-align:right"><button class="act danger" onclick="delHoliday('${h.id}')">Delete</button></td></tr>`).join("")+`</tbody></table>`
+      : `<div class="empty">No holidays configured</div>`;
+  }catch(e){ toast(e.message,true); }
+}
+
+async function loadFaqs(){
+  try{
+    const {faqs} = await api("/faqs");
+    $("#faqsTable").innerHTML = faqs.length ? `<table><thead><tr><th>Question</th><th>Answer</th><th>Lang</th><th></th></tr></thead><tbody>`+
+      faqs.map(f=>`<tr><td><b>${esc(f.question)}</b></td><td class="muted">${esc(f.answer)}</td>
+        <td><span class="badge b-blue">${esc(f.language)}</span></td>
+        <td style="text-align:right"><button class="act" onclick='faqModal(${JSON.stringify(f)})'>Edit</button>
+        <button class="act danger" onclick="delFaq('${f.id}')">Delete</button></td></tr>`).join("")+`</tbody></table>`
+      : `<div class="empty">No FAQs</div>`;
+  }catch(e){ toast(e.message,true); }
+}
+
+async function loadAudit(){
+  try{
+    const {logs} = await api("/audit-logs?limit=200");
+    $("#auditTable").innerHTML = logs.length ? `<table><thead><tr><th>Time</th><th>Action</th><th>Session</th><th>Details</th></tr></thead><tbody>`+
+      logs.map(l=>`<tr><td class="muted">${dt(l.timestamp)}</td>
+        <td><span class="badge b-blue">${esc(l.action)}</span></td>
+        <td class="muted">${esc((l.session_id||"").slice(0,12))}</td>
+        <td class="muted">${esc(typeof l.details==="object"?JSON.stringify(l.details):l.details)}</td></tr>`).join("")+`</tbody></table>`
+      : `<div class="empty">No audit entries</div>`;
+  }catch(e){ toast(e.message,true); }
+}
+
+async function loadSettings(){
+  try{
+    const s = await api("/settings");
+    const g = s.greeting||{};
+    $("#settingsForm").innerHTML = `
+      <div class="grid2">
+        <div class="field"><label>Clinic name</label><input id="set_name" value="${esc(s.name||"")}"></div>
+        <div class="field"><label>Primary colour</label><input id="set_color" value="${esc(s.primary_color||"")}"></div>
+        <div class="field"><label>Logo URL</label><input id="set_logo" value="${esc(s.logo_url||"")}"></div>
+        <div class="field"><label>Timezone</label><input id="set_tz" value="${esc(s.timezone||"")}"></div>
+        <div class="field"><label>Integration type</label>
+          <select id="set_integration">
+            <option ${s.integration_type==="mock_fhir"?"selected":""}>mock_fhir</option>
+            <option ${s.integration_type==="google_calendar"?"selected":""}>google_calendar</option>
+          </select></div>
+      </div>
+      <div class="field"><label>Greeting (English)</label><input id="set_greeting_en" value="${esc(g.en||"")}"></div>
+      <div class="field"><label>Greeting (हिंदी)</label><input id="set_greeting_hi" value="${esc(g.hi||"")}"></div>
+      <div class="field"><label>Greeting (ಕನ್ನಡ)</label><input id="set_greeting_kn" value="${esc(g.kn||"")}"></div>
+      <div class="field"><label>Refund policy (JSON)</label>
+        <textarea id="set_refund" rows="3">${esc(JSON.stringify(s.refund_policy||{},null,2))}</textarea></div>
+      <button class="primary" onclick="saveSettings()">💾 Save Settings</button>`;
+  }catch(e){ toast(e.message,true); }
+}
+
+async function saveSettings(){
+  try{
+    const payload = {
+      name: $("#set_name").value,
+      primary_color: $("#set_color").value,
+      logo_url: $("#set_logo").value,
+      timezone: $("#set_tz").value,
+      integration_type: $("#set_integration").value,
+      greeting: {en:$("#set_greeting_en").value, hi:$("#set_greeting_hi").value, kn:$("#set_greeting_kn").value},
+    };
+    try{ payload.refund_policy = JSON.parse($("#set_refund").value||"{}"); }catch(e){ return toast("Refund policy must be valid JSON",true); }
+    await api("/settings",{method:"PUT",body:JSON.stringify(payload)});
+    toast("Settings saved");
+  }catch(e){ toast(e.message,true); }
+}
+
+/* ── modal helpers ── */
+function openModal(html){ $("#modal").innerHTML=html; $("#modalBg").classList.add("show"); }
+function closeModal(){ $("#modalBg").classList.remove("show"); }
+$("#modalBg").addEventListener("click", e=>{ if(e.target.id==="modalBg") closeModal(); });
+
+function doctorModal(d){
+  d = d||{name:"",specialization:"General Dentist",consultation_fee:500,slot_duration_minutes:30,active:true};
+  openModal(`<h3>${d.id?"Edit":"Add"} Doctor</h3>
+    <div class="field"><label>Name</label><input id="d_name" value="${esc(d.name)}"></div>
+    <div class="field"><label>Specialization</label><input id="d_spec" value="${esc(d.specialization)}"></div>
+    <div class="grid2">
+      <div class="field"><label>Consultation fee (₹)</label><input id="d_fee" type="number" value="${d.consultation_fee}"></div>
+      <div class="field"><label>Slot duration (min)</label><input id="d_dur" type="number" value="${d.slot_duration_minutes}"></div>
+    </div>
+    <div class="field"><label><input type="checkbox" id="d_active" ${d.active?"checked":""}> Active</label></div>
+    <div class="right"><button class="act" onclick="closeModal()">Cancel</button>
+      <button class="primary" onclick="saveDoctor('${d.id||""}')">Save</button></div>`);
+}
+async function saveDoctor(id){
+  const payload={name:$("#d_name").value,specialization:$("#d_spec").value,
+    consultation_fee:+$("#d_fee").value,slot_duration_minutes:+$("#d_dur").value,active:$("#d_active").checked};
+  if(!payload.name) return toast("Name required",true);
+  try{
+    await api("/doctors"+(id?`/${id}`:""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});
+    closeModal(); toast("Doctor saved"); loadDoctors();
+  }catch(e){ toast(e.message,true); }
+}
+async function delDoctor(id){ if(!confirm("Delete this doctor?"))return;
+  try{ await api(`/doctors/${id}`,{method:"DELETE"}); toast("Deleted"); loadDoctors(); }catch(e){ toast(e.message,true);} }
+
+function serviceModal(s){
+  s=s||{name:"",name_hi:"",name_kn:"",duration_minutes:30,fee:500,description:""};
+  openModal(`<h3>${s.id?"Edit":"Add"} Service</h3>
+    <div class="field"><label>Name</label><input id="s_name" value="${esc(s.name)}"></div>
+    <div class="grid2">
+      <div class="field"><label>हिंदी name</label><input id="s_hi" value="${esc(s.name_hi||"")}"></div>
+      <div class="field"><label>ಕನ್ನಡ name</label><input id="s_kn" value="${esc(s.name_kn||"")}"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Duration (min)</label><input id="s_dur" type="number" value="${s.duration_minutes}"></div>
+      <div class="field"><label>Fee (₹)</label><input id="s_fee" type="number" value="${s.fee}"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea id="s_desc" rows="2">${esc(s.description||"")}</textarea></div>
+    <div class="right"><button class="act" onclick="closeModal()">Cancel</button>
+      <button class="primary" onclick="saveService('${s.id||""}')">Save</button></div>`);
+}
+async function saveService(id){
+  const payload={name:$("#s_name").value,name_hi:$("#s_hi").value,name_kn:$("#s_kn").value,
+    duration_minutes:+$("#s_dur").value,fee:+$("#s_fee").value,description:$("#s_desc").value};
+  if(!payload.name) return toast("Name required",true);
+  try{ await api("/services"+(id?`/${id}`:""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});
+    closeModal(); toast("Service saved"); loadServices(); }catch(e){ toast(e.message,true);} }
+async function delService(id){ if(!confirm("Delete this service?"))return;
+  try{ await api(`/services/${id}`,{method:"DELETE"}); toast("Deleted"); loadServices(); }catch(e){ toast(e.message,true);} }
+
+function holidayModal(){
+  openModal(`<h3>Add Holiday</h3>
+    <div class="field"><label>Date</label><input id="h_date" type="date"></div>
+    <div class="field"><label>Reason</label><input id="h_reason" placeholder="Public holiday / maintenance"></div>
+    <div class="right"><button class="act" onclick="closeModal()">Cancel</button>
+      <button class="primary" onclick="saveHoliday()">Save</button></div>`);
+}
+async function saveHoliday(){
+  const d=$("#h_date").value; if(!d) return toast("Pick a date",true);
+  try{ await api("/holidays",{method:"POST",body:JSON.stringify({date:d+"T00:00:00",reason:$("#h_reason").value})});
+    closeModal(); toast("Holiday added"); loadHolidays(); }catch(e){ toast(e.message,true);} }
+async function delHoliday(id){ if(!confirm("Remove this holiday?"))return;
+  try{ await api(`/holidays/${id}`,{method:"DELETE"}); toast("Removed"); loadHolidays(); }catch(e){ toast(e.message,true);} }
+
+function faqModal(f){
+  f=f||{question:"",answer:"",language:"en"};
+  openModal(`<h3>${f.id?"Edit":"Add"} FAQ</h3>
+    <div class="field"><label>Question</label><input id="f_q" value="${esc(f.question)}"></div>
+    <div class="field"><label>Answer</label><textarea id="f_a" rows="3">${esc(f.answer)}</textarea></div>
+    <div class="field"><label>Language</label><select id="f_lang">
+      <option ${f.language==="en"?"selected":""}>en</option>
+      <option ${f.language==="hi"?"selected":""}>hi</option>
+      <option ${f.language==="kn"?"selected":""}>kn</option></select></div>
+    <div class="right"><button class="act" onclick="closeModal()">Cancel</button>
+      <button class="primary" onclick="saveFaq('${f.id||""}')">Save</button></div>`);
+}
+async function saveFaq(id){
+  const payload={question:$("#f_q").value,answer:$("#f_a").value,language:$("#f_lang").value};
+  if(!payload.question||!payload.answer) return toast("Question & answer required",true);
+  try{ await api("/faqs"+(id?`/${id}`:""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});
+    closeModal(); toast("FAQ saved"); loadFaqs(); }catch(e){ toast(e.message,true);} }
+async function delFaq(id){ if(!confirm("Delete this FAQ?"))return;
+  try{ await api(`/faqs/${id}`,{method:"DELETE"}); toast("Deleted"); loadFaqs(); }catch(e){ toast(e.message,true);} }
+
+/* ── followups ── */
+async function scanFollowups(){
+  $("#followupResult").innerHTML=`<div class="empty"><span class="spin"></span> Scanning…</div>`;
+  try{
+    const r = await api("/followups/scan",{method:"POST"});
+    if(!r.reminders.length){ $("#followupResult").innerHTML=`<div class="empty">No reminders due right now.</div>`; return; }
+    $("#followupResult").innerHTML = `<p class="muted">${r.count} reminder(s) generated</p><table><thead><tr><th>Patient</th><th>Service</th><th>Priority</th><th>Message</th></tr></thead><tbody>`+
+      r.reminders.map(x=>`<tr><td>${esc(x.patient_name||x.patient||"—")}</td>
+        <td><span class="badge b-blue">${esc(x.service_pattern||"reminder")}</span></td>
+        <td><span class="badge ${x.priority==="high"?"b-red":x.priority==="medium"?"b-amber":"b-gray"}">${esc(x.priority||"normal")}</span></td>
+        <td class="muted">${esc(x.message_en||x.message||"")}</td></tr>`).join("")+`</tbody></table>`;
+  }catch(e){ $("#followupResult").innerHTML=`<div class="empty">${esc(e.message)}</div>`; toast(e.message,true); }
+}
+async function sendFollowups(){
+  try{ const r = await api("/followups/send",{method:"POST"}); toast(`Sent ${r.sent} reminder(s)`); scanFollowups(); }
+  catch(e){ toast(e.message,true); }
+}
+
+function switchClinic(){
+  const v=$("#clinicId").value.trim(); if(!v) return;
+  CLINIC=v; toast("Loaded clinic "+v); loadDashboard();
+}
+
+/* ── boot ── */
+loadDashboard();
+</script>
+</body>
+</html>

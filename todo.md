@@ -1,0 +1,12 @@
+# Build Todo
+- [x] Backend core (config, DB, models)
+- [x] Integration layer + lock manager + adapters
+- [x] Services (agent, OTP, payment, notifications, symptom router, queue, follow-up, audit)
+- [x] Routers (chat WS, admin, clinic config, voice, quick book)
+- [x] Seed data + main app
+- [x] Widget (chat, voice, symptom chart, smart slots)
+- [x] Admin panel
+- [x] Tests (booking, emergency, concurrency)
+- [x] Docker + README + .env.example
+- [x] Run & verify (full WS booking flow, admin, endpoints)
+- [x] Zip

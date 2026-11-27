@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    container_name: foxwel-app
+    ports:
+      - "8000:8000"
+    environment:
+      # PostgreSQL + Redis wired for production-grade concurrency.
+      DATABASE_URL: postgresql+asyncpg://foxwel:foxwel@db:5432/foxwel
+      REDIS_URL: redis://redis:6379/0
+      DEMO_CLINIC_ID: clinic_demo
+      OTP_TEST_MODE: "true"
+      PAYMENT_MOCK_MODE: "true"
+      USE_LLM: "false"
+      # OPENAI_API_KEY: sk-...        # uncomment to enable the LLM agent
+      # RAZORPAY_KEY_ID: rzp_...
+      # RAZORPAY_KEY_SECRET: ...
+      # TWILIO_ACCOUNT_SID: ...
+      # TWILIO_AUTH_TOKEN: ...
+      # TWILIO_PHONE: +1...
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: foxwel-db
+    environment:
+      POSTGRES_USER: foxwel
+      POSTGRES_PASSWORD: foxwel
+      POSTGRES_DB: foxwel
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foxwel"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: foxwel-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
