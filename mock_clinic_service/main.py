@@ -18,6 +18,7 @@ from typing import List, Optional
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from mock_clinic_service.database import (
     ClinicAppointment, ClinicBookingStatus, ClinicDoctor, ClinicHoliday,
@@ -166,10 +167,57 @@ async def list_doctors():
         ]
 
 
+async def _resolve_doctor(session: AsyncSession, doctor_id: str) -> Optional[ClinicDoctor]:
+    """Find a doctor by ID, or fallback by normalized name, or fallback from Foxwel DB."""
+    doc = await session.get(ClinicDoctor, doctor_id)
+    if doc and doc.active:
+        return doc
+
+    # 1. Search in ClinicDoctor by matching name or id substring
+    clean_target = (doctor_id or "").lower().replace("dr.", "").replace("dr", "").replace(" ", "").replace("_", "").replace("-", "")
+    if clean_target:
+        all_docs = (await session.execute(select(ClinicDoctor))).scalars().all()
+        for d in all_docs:
+            clean_name = d.name.lower().replace("dr.", "").replace("dr", "").replace(" ", "").replace("_", "").replace("-", "")
+            if clean_target == clean_name or clean_target in d.id.lower() or d.id.lower() in doctor_id.lower():
+                if d.active:
+                    return d
+
+    # 2. Search in Foxwel Doctor table if available
+    try:
+        from models.database import Doctor as FoxwelDoctor, async_session as foxwel_async_session
+        async with foxwel_async_session() as f_session:
+            f_doc = await f_session.get(FoxwelDoctor, doctor_id)
+            if not f_doc and clean_target:
+                f_docs = (await f_session.execute(select(FoxwelDoctor))).scalars().all()
+                for fd in f_docs:
+                    clean_fd = fd.name.lower().replace("dr.", "").replace("dr", "").replace(" ", "").replace("_", "").replace("-", "")
+                    if clean_target == clean_fd:
+                        f_doc = fd
+                        break
+            if f_doc and f_doc.active:
+                doc = ClinicDoctor(
+                    id=f_doc.id,
+                    name=f_doc.name,
+                    specialization=f_doc.specialization or "General Medicine",
+                    consultation_fee=f_doc.consultation_fee or 300.0,
+                    slot_duration_minutes=f_doc.slot_duration_minutes or 30,
+                    working_hours=f_doc.working_hours or DEFAULT_WORKING_HOURS,
+                    active=f_doc.active,
+                )
+                session.add(doc)
+                await session.commit()
+                return doc
+    except Exception as exc:
+        pass
+
+    return None
+
+
 @app.get("/api/v1/clinic/schedules/{doctor_id}")
 async def get_doctor_schedule(doctor_id: str):
     async with async_session() as session:
-        doc = await session.get(ClinicDoctor, doctor_id)
+        doc = await _resolve_doctor(session, doctor_id)
         if not doc:
             raise HTTPException(status_code=404, detail="Doctor not found")
         return {
@@ -193,14 +241,15 @@ async def get_available_slots(
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")
 
     async with async_session() as session:
-        doc = await session.get(ClinicDoctor, doctor_id)
+        doc = await _resolve_doctor(session, doctor_id)
         if not doc or not doc.active:
             raise HTTPException(status_code=404, detail="Doctor not found or inactive")
+        resolved_doc_id = doc.id
 
         # Check holidays
         h_res = await session.execute(
             select(ClinicHoliday).where(
-                or_(ClinicHoliday.doctor_id == None, ClinicHoliday.doctor_id == doctor_id)
+                or_(ClinicHoliday.doctor_id == None, ClinicHoliday.doctor_id == resolved_doc_id)
             )
         )
         for h in h_res.scalars().all():
@@ -215,13 +264,17 @@ async def get_available_slots(
 
         day_start = target_date.replace(hour=0, minute=0, second=0, microsecond=0)
         day_end = day_start + timedelta(days=1)
-        now_dt = datetime.now()
+        try:
+            from zoneinfo import ZoneInfo
+            now_dt = datetime.now(ZoneInfo("Asia/Kolkata")).replace(tzinfo=None)
+        except Exception:
+            now_dt = datetime.now(timezone(timedelta(hours=5, minutes=30))).replace(tzinfo=None)
 
         # Gather confirmed/held appointments in mock clinic database
         b_res = await session.execute(
             select(ClinicAppointment).where(
                 and_(
-                    ClinicAppointment.doctor_id == doctor_id,
+                    ClinicAppointment.doctor_id == resolved_doc_id,
                     ClinicAppointment.slot_start >= day_start,
                     ClinicAppointment.slot_start < day_end,
                     ClinicAppointment.status == ClinicBookingStatus.CONFIRMED,
@@ -234,7 +287,7 @@ async def get_available_slots(
         hold_res = await session.execute(
             select(ClinicSlotHold).where(
                 and_(
-                    ClinicSlotHold.doctor_id == doctor_id,
+                    ClinicSlotHold.doctor_id == resolved_doc_id,
                     ClinicSlotHold.slot_start >= day_start,
                     ClinicSlotHold.slot_start < day_end,
                     ClinicSlotHold.active == True,
@@ -259,8 +312,8 @@ async def get_available_slots(
             if not is_busy and (current > now_dt or target_date.date() > now_dt.date()):
                 slots.append(
                     SlotOut(
-                        id=f"{doctor_id}_{current.strftime('%Y%m%d%H%M')}",
-                        doctor_id=doctor_id,
+                        id=f"{resolved_doc_id}_{current.strftime('%Y%m%d%H%M')}",
+                        doctor_id=resolved_doc_id,
                         doctor_name=doc.name,
                         start=current,
                         end=slot_end,
@@ -284,11 +337,16 @@ def _get_hold_lock() -> asyncio.Lock:
 async def hold_slot(req: HoldCreate):
     async with _get_hold_lock():
         async with async_session() as session:
-            doc = await session.get(ClinicDoctor, req.doctor_id)
+            doc = await _resolve_doctor(session, req.doctor_id)
             if not doc or not doc.active:
                 raise HTTPException(status_code=404, detail="Doctor not found or inactive")
+            resolved_doc_id = doc.id
 
-            now_dt = datetime.now()
+            try:
+                from zoneinfo import ZoneInfo
+                now_dt = datetime.now(ZoneInfo("Asia/Kolkata")).replace(tzinfo=None)
+            except Exception:
+                now_dt = datetime.now(timezone(timedelta(hours=5, minutes=30))).replace(tzinfo=None)
             if req.slot_start < now_dt and req.slot_start.date() == now_dt.date():
                 raise HTTPException(status_code=400, detail="Cannot hold past slots.")
 
@@ -296,7 +354,7 @@ async def hold_slot(req: HoldCreate):
             conf_res = await session.execute(
                 select(ClinicAppointment).where(
                     and_(
-                        ClinicAppointment.doctor_id == req.doctor_id,
+                        ClinicAppointment.doctor_id == resolved_doc_id,
                         ClinicAppointment.slot_start < req.slot_end,
                         ClinicAppointment.slot_end > req.slot_start,
                         ClinicAppointment.status == ClinicBookingStatus.CONFIRMED,
@@ -310,7 +368,7 @@ async def hold_slot(req: HoldCreate):
             hold_res = await session.execute(
                 select(ClinicSlotHold).where(
                     and_(
-                        ClinicSlotHold.doctor_id == req.doctor_id,
+                        ClinicSlotHold.doctor_id == resolved_doc_id,
                         ClinicSlotHold.slot_start < req.slot_end,
                         ClinicSlotHold.slot_end > req.slot_start,
                         ClinicSlotHold.active == True,
@@ -325,7 +383,7 @@ async def hold_slot(req: HoldCreate):
             expires_at = now_dt + timedelta(seconds=req.hold_seconds)
             hold = ClinicSlotHold(
                 id=hold_id,
-                doctor_id=req.doctor_id,
+                doctor_id=resolved_doc_id,
                 slot_start=req.slot_start,
                 slot_end=req.slot_end,
                 session_id=req.session_id,
@@ -339,7 +397,7 @@ async def hold_slot(req: HoldCreate):
                 success=True,
                 hold_id=hold_id,
                 expires_at=expires_at,
-                doctor_id=req.doctor_id,
+                doctor_id=resolved_doc_id,
                 slot_start=req.slot_start,
                 slot_end=req.slot_end,
             )

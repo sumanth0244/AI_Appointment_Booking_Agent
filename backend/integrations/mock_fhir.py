@@ -35,6 +35,7 @@ class MockFHIRAdapter(BookingInterface):
             or settings.MOCK_CLINIC_SERVICE_URL
         ).rstrip("/")
         self.timeout = float(getattr(settings, "MOCK_CLINIC_TIMEOUT_SECONDS", 10.0))
+        self.last_error: Optional[str] = None
 
     def _client(self) -> httpx.AsyncClient:
         import os
@@ -70,6 +71,7 @@ class MockFHIRAdapter(BookingInterface):
                                   service_duration_minutes: int = 30) -> List[SlotSchema]:
         """Fetch available slots from the mock clinic REST service."""
         date_str = date.strftime("%Y-%m-%d")
+        self.last_error = None
         try:
             async with self._client() as client:
                 resp = await client.get(
@@ -81,7 +83,10 @@ class MockFHIRAdapter(BookingInterface):
                     },
                 )
                 if resp.status_code != 200:
+                    self.last_error = f"Mock clinic service returned status {resp.status_code}: {resp.text}"
+                    print(f"[mock_fhir] get_available_slots error: {self.last_error}")
                     return []
+                self.last_error = None
                 data = resp.json()
                 slots: List[SlotSchema] = []
                 for item in data:
@@ -98,6 +103,7 @@ class MockFHIRAdapter(BookingInterface):
                     )
                 return slots
         except Exception as exc:
+            self.last_error = f"Mock clinic service connection error: {exc}"
             print(f"[mock_fhir] get_available_slots failed: {exc}")
             return []
 

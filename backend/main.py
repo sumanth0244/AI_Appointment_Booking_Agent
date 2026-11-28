@@ -51,6 +51,8 @@ async def lifespan(app: FastAPI):
         await init_mock_clinic_db()
         await seed_initial_data()
         print("[STARTUP] mock clinic service database ready")
+        from services.clinic_sync import sync_all_to_mock_clinic
+        await sync_all_to_mock_clinic()
     except Exception as exc:
         print(f"[STARTUP] mock clinic init: {exc}")
 

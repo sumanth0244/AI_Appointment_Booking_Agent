@@ -13,6 +13,11 @@ from models.database import (
     AuditLog, Booking, BookingStatus, Clinic, Doctor, FAQ, Holiday, Patient,
     Service, async_session,
 )
+from services.clinic_sync import (
+    sync_doctor_to_mock_clinic, delete_doctor_from_mock_clinic,
+    sync_service_to_mock_clinic, delete_service_from_mock_clinic,
+    sync_holiday_to_mock_clinic, delete_holiday_from_mock_clinic,
+)
 from services.followup_engine import FollowUpEngine
 from services.queue_intelligence import QueueIntelligenceEngine
 
@@ -208,6 +213,7 @@ async def create_doctor(clinic_id: str, payload: DoctorIn):
     async with async_session() as session:
         session.add(doc)
         await session.commit()
+    await sync_doctor_to_mock_clinic(doc)
     return {"id": doc.id, "ok": True}
 
 
@@ -220,6 +226,7 @@ async def update_doctor(clinic_id: str, doctor_id: str, payload: DoctorIn):
         for k, v in payload.model_dump(exclude_none=True).items():
             setattr(doc, k, v)
         await session.commit()
+        await sync_doctor_to_mock_clinic(doc)
     return {"ok": True}
 
 
@@ -231,6 +238,7 @@ async def delete_doctor(clinic_id: str, doctor_id: str):
             raise HTTPException(404, "Doctor not found")
         await session.delete(doc)
         await session.commit()
+    await delete_doctor_from_mock_clinic(doctor_id)
     return {"ok": True}
 
 
@@ -257,6 +265,7 @@ async def create_service(clinic_id: str, payload: ServiceIn):
     async with async_session() as session:
         session.add(svc)
         await session.commit()
+    await sync_service_to_mock_clinic(svc)
     return {"id": svc.id, "ok": True}
 
 
@@ -269,6 +278,7 @@ async def update_service(clinic_id: str, service_id: str, payload: ServiceIn):
         for k, v in payload.model_dump(exclude_none=True).items():
             setattr(svc, k, v)
         await session.commit()
+        await sync_service_to_mock_clinic(svc)
     return {"ok": True}
 
 
@@ -280,6 +290,7 @@ async def delete_service(clinic_id: str, service_id: str):
             raise HTTPException(404, "Service not found")
         await session.delete(svc)
         await session.commit()
+    await delete_service_from_mock_clinic(service_id)
     return {"ok": True}
 
 
@@ -305,6 +316,7 @@ async def create_holiday(clinic_id: str, payload: HolidayIn):
     async with async_session() as session:
         session.add(h)
         await session.commit()
+    await sync_holiday_to_mock_clinic(h)
     return {"id": h.id, "ok": True}
 
 
@@ -316,6 +328,7 @@ async def delete_holiday(clinic_id: str, holiday_id: str):
             raise HTTPException(404, "Holiday not found")
         await session.delete(h)
         await session.commit()
+    await delete_holiday_from_mock_clinic(holiday_id)
     return {"ok": True}
 
 

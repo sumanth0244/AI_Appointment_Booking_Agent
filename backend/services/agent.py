@@ -213,12 +213,25 @@ class BookingAgent:
 
         return False
 
-    @staticmethod
-    def _parse_date(text: str) -> Optional[datetime]:
+    @property
+    def clinic_timezone(self) -> str:
+        return (self.clinic.timezone if self.clinic and self.clinic.timezone else "Asia/Kolkata")
+
+    def _now(self) -> datetime:
+        try:
+            from zoneinfo import ZoneInfo
+            return datetime.now(ZoneInfo(self.clinic_timezone)).replace(tzinfo=None)
+        except Exception:
+            return datetime.now().replace(tzinfo=None)
+
+    def _parse_date(self, text: str, now: Optional[datetime] = None) -> Optional[datetime]:
         low = (text or "").strip().lower()
         if not low:
             return None
-        now = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        if now is None:
+            now = self._now().replace(hour=0, minute=0, second=0, microsecond=0)
+        else:
+            now = now.replace(hour=0, minute=0, second=0, microsecond=0)
         if any(w in low for w in ("today", "aaj", "indu")):
             return now
         if any(w in low for w in ("tomorrow", "tmrw", "kal", "naale")):
@@ -386,15 +399,15 @@ class BookingAgent:
         if not self.state.get("service_id"):
             return await self.prompt_services()
 
+        today = self._now().replace(hour=0, minute=0, second=0, microsecond=0)
         target = self._parse_date(date_text)
         if not target:
             return {
                 "type": "date_prompt",
                 "text": "I couldn't recognize that date. Please pick a date (e.g. today, tomorrow, or YYYY-MM-DD):",
-                "min_date": datetime.now().strftime("%Y-%m-%d"),
+                "min_date": today.strftime("%Y-%m-%d"),
             }
 
-        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
         if target < today:
             return {
                 "type": "date_prompt",
@@ -431,8 +444,12 @@ class BookingAgent:
         duration = self.state.get("service_duration") or 30
         day_key = DAY_KEYS[target.weekday()]
         available_doctors = []
+        errors = []
         for doc in matching_doctors:
             slots = await self.adapter.get_available_slots(doc.id, target, duration)
+            last_err = getattr(self.adapter, "last_error", None)
+            if last_err:
+                errors.append(last_err)
             if not slots:
                 continue
             hours_map = doc.working_hours or DEFAULT_HOURS
@@ -449,6 +466,16 @@ class BookingAgent:
             })
 
         if not available_doctors:
+            if errors and len(errors) == len(matching_doctors):
+                print(f"[AVAILABILITY] Integration error for service {service.name} on {target.strftime('%Y-%m-%d')}: {errors[0]}")
+                return {
+                    "type": "bot_message",
+                    "text": (
+                        f"We are temporarily unable to retrieve availability for {service.name} due to a technical "
+                        f"issue with our clinic scheduling system. Please try again shortly or contact clinic reception."
+                    ),
+                }
+
             self.state["stage"] = "selecting_date"
             return {
                 "type": "date_prompt",
@@ -526,7 +553,15 @@ class BookingAgent:
         })
 
         if not slots:
+            last_err = getattr(self.adapter, "last_error", None)
+            if last_err:
+                print(f"[AVAILABILITY] Failed to fetch slots for doctor {doctor_id}: {last_err}")
+                return {
+                    "type": "bot_message",
+                    "text": "Unable to load slots for this doctor due to a scheduling system issue. Please choose another doctor or try again shortly.",
+                }
             self.state["stage"] = "selecting_date"
+            today = self._now().replace(hour=0, minute=0, second=0, microsecond=0)
             return {
                 "type": "date_prompt",
                 "text": (
@@ -534,7 +569,7 @@ class BookingAgent:
                     f"No unbooked slots remain for {self.state.get('doctor_name')} on "
                     f"{target.strftime('%A, %B %d, %Y')}. Please choose another date:"
                 ),
-                "min_date": datetime.now().strftime("%Y-%m-%d"),
+                "min_date": today.strftime("%Y-%m-%d"),
             }
 
         raw = [{

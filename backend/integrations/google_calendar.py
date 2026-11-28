@@ -150,9 +150,11 @@ class GoogleCalendarAdapter(MockFHIRAdapter):
 
         NEVER returns mock data as a fallback — that would show fake availability.
         """
+        self.last_error = None
         if not self.service or not self.calendar_id:
+            self.last_error = "Google Calendar integration not configured (missing credentials or calendar ID)"
             print(
-                "[google_calendar] get_available_slots: no credentials or calendar ID configured"
+                f"[google_calendar] get_available_slots: {self.last_error}"
             )
             return []
 
@@ -178,7 +180,8 @@ class GoogleCalendarAdapter(MockFHIRAdapter):
                 .get("busy", [])
             )
         except Exception as exc:
-            print(f"[google_calendar] freebusy query failed: {exc}")
+            self.last_error = f"Google Calendar freebusy query failed: {exc}"
+            print(f"[google_calendar] {self.last_error}")
             return []
 
         # Fetch doctor working hours from the clinic service or defaults
@@ -197,8 +200,16 @@ class GoogleCalendarAdapter(MockFHIRAdapter):
         all_slots = _generate_slots(
             doctor_id, doctor_name, date, working_hours, service_duration_minutes
         )
+        try:
+            from zoneinfo import ZoneInfo
+            now_dt = datetime.now(ZoneInfo(self.timezone)).replace(tzinfo=None)
+        except Exception:
+            now_dt = datetime.now(timezone(timedelta(hours=5, minutes=30))).replace(tzinfo=None)
+
         available = [
-            s for s in all_slots if not _is_busy(s.start, s.end, busy_intervals)
+            s for s in all_slots
+            if not _is_busy(s.start, s.end, busy_intervals)
+            and (s.start > now_dt or date.date() > now_dt.date())
         ]
         return available
 
