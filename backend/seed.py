@@ -15,9 +15,59 @@ from models.database import (
 
 DEMO_CLINIC_ID = settings.DEMO_CLINIC_ID
 
-# No hardcoded departments, doctors, or services. Configure these in the admin dashboard.
-SERVICES = []
-DOCTORS = []
+SERVICES = [
+    (
+        "test-svc-001",
+        "General",
+        "सामान्य परामर्श",
+        "ಸಾಮಾನ್ಯ ಸಮಾಲೋಚನೆ",
+        30,
+        200.0,
+        "General health assessment, vitals check, and prescription review.",
+    ),
+    (
+        "svc_dental",
+        "Dental",
+        "दंत चिकित्सा",
+        "ದಂತ ಚಿಕಿತ್ಸೆ",
+        30,
+        200.0,
+        "Comprehensive dental examination, cleaning, and cavity diagnosis.",
+    ),
+    (
+        "svc_eyecare",
+        "Eye care",
+        "नेत्र देखभाल",
+        "ಕಣ್ಣಿನ ಆರೈಕೆ",
+        30,
+        300.0,
+        "Comprehensive eye exam, vision testing, and ophthalmology consultation.",
+    ),
+]
+
+DOCTORS = [
+    (
+        "test-doc-001",
+        "Dr. Vinayak",
+        "General",
+        200.0,
+        30,
+    ),
+    (
+        "doc_ganesh",
+        "Dr. Ganesh",
+        "Dentist",
+        200.0,
+        30,
+    ),
+    (
+        "doc_vignesh",
+        "Dr. Vignesh",
+        "Eye-Speciality",
+        300.0,
+        30,
+    ),
+]
 
 FAQS = [
     ("What are your clinic timings?",
@@ -50,9 +100,6 @@ async def seed_demo_data(force: bool = False) -> bool:
     """Seed the demo clinic. Returns True if data was created."""
     async with async_session() as session:
         existing = await session.get(Clinic, DEMO_CLINIC_ID)
-        if existing and not force:
-            return False
-
         if not existing:
             clinic = Clinic(
                 id=DEMO_CLINIC_ID,
