@@ -774,7 +774,7 @@
   // ── body area / symptom selector (interactive SVG overlay) ───────────────
   function buildBodySvg() {
     return (
-      '<svg id="fx-body-svg" viewBox="0 0 320 320" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="fx-body-svg" style="max-height:285px;display:block;margin:0 auto;user-select:none">' +
+      '<svg id="fx-body-svg" viewBox="0 0 320 320" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" class="fx-body-svg" style="display:block;margin:0 auto;user-select:none;aspect-ratio:320/320;max-height:260px">' +
         '<defs>' +
           '<filter id="fx-glow" x="-20%" y="-20%" width="140%" height="140%">' +
             '<feGaussianBlur stdDeviation="2.5" result="blur"/>' +
@@ -869,6 +869,7 @@
       '</div>'
     );
 
+    scrollDown();
     var svg = card.querySelector("#fx-body-svg");
     var chosenNameEl = card.querySelector("#fx-chosen-area-name");
     var deptBoxEl = card.querySelector("#fx-suggested-dept-box");
