@@ -646,20 +646,27 @@ class BookingAgent:
 
         # Otherwise Step 5: Ask patient to describe their problem (do NOT permanently reserve slot yet!)
         self.state["stage"] = "awaiting_problem"
+        problem_desc = self.state.get("problem_description")
+        prompt_txt = self.t("ask_problem")
+        if problem_desc:
+            prompt_txt = f"Reason for visit recorded: {problem_desc}.\nFeel free to add any additional notes, or reply 'ok' to proceed to patient details:"
         return {
             "type": "bot_message",
             "text": (
                 f"You selected {slot.get('label', start.strftime('%I:%M %p'))} with "
-                f"{self.state.get('doctor_name')}.\n{self.t('ask_problem')}"
+                f"{self.state.get('doctor_name')}.\n{prompt_txt}"
             ),
         }
 
     # ── Step 6: Problem -> Collect Name & Mobile Number ──────────────
     async def handle_problem(self, text: str) -> dict:
         desc = (text or "").strip()
-        if len(desc) < 2:
+        if desc.lower() in ("ok", "yes", "confirm", "proceed", "continue") and self.state.get("problem_description"):
+            pass
+        elif len(desc) >= 2:
+            self.state["problem_description"] = desc
+        elif not self.state.get("problem_description"):
             return {"type": "bot_message", "text": self.t("ask_problem")}
-        self.state["problem_description"] = desc
         self.state["stage"] = "awaiting_patient_details"
         return {
             "type": "patient_details_required",

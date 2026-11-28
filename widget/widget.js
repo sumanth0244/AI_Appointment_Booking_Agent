@@ -234,6 +234,12 @@
     .fx-sym-close{position:absolute;top:10px;right:14px;font-size:22px;color:#64748b;z-index:6}
     .fx-sym-actions{display:flex;gap:8px;margin-top:6px}
     .fx-sym-actions .fx-btn{font-size:12.5px;padding:9px}
+    .fx-body-card{padding:14px;border:1.5px solid #bae6fd;background:#ffffff;border-radius:16px;box-shadow:0 6px 20px rgba(14,165,233,.08);margin:0 0 12px}
+    .fx-body-part{cursor:pointer;transition:all .15s ease}
+    .fx-body-part:hover{fill:#bae6fd!important;stroke:#0284c7!important;stroke-width:2px;filter:drop-shadow(0 2px 5px rgba(14,165,233,.35))}
+    .fx-body-part.fx-part-selected{fill:#38bdf8!important;stroke:#0369a1!important;stroke-width:2.5px;filter:drop-shadow(0 0 8px rgba(14,165,233,.7))}
+    .fx-vtab{padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #cbd5e1;cursor:pointer;transition:all .12s}
+    .fx-vtab.fx-active{background:#0284c7;color:#fff;border-color:#0284c7}
     @keyframes fx-pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
     @keyframes fx-rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
     @keyframes fx-fade{from{opacity:0}to{opacity:1}}
@@ -765,33 +771,222 @@
     });
   }
 
-  // ── service picker ───────────────────────────────────────────────────────
-  function renderServiceOptions(services, text) {
-    if (text) addBot(text);
-    var card = addCard(
-      '<h5>Select a service</h5>' +
-      '<div class="fx-slots" id="fx-svc-list"></div>'
+  // ── body area / symptom selector (interactive SVG overlay) ───────────────
+  function buildBodySvg() {
+    return (
+      '<svg id="fx-body-svg" viewBox="0 0 320 320" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="fx-body-svg" style="max-height:285px;display:block;margin:0 auto;user-select:none">' +
+        '<defs>' +
+          '<filter id="fx-glow" x="-20%" y="-20%" width="140%" height="140%">' +
+            '<feGaussianBlur stdDeviation="2.5" result="blur"/>' +
+            '<feComposite in="SourceGraphic" in2="blur" operator="over"/>' +
+          '</filter>' +
+        '</defs>' +
+        '<line x1="160" y1="10" x2="160" y2="310" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1.2"/>' +
+        '<text id="fx-lbl-front" x="78" y="15" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="1">FRONT</text>' +
+        '<text id="fx-lbl-back" x="242" y="15" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="1">BACK</text>' +
+        // ── FRONT VIEW ──
+        '<g id="fx-view-front">' +
+          '<ellipse data-part="front-head" data-name="Head & Face" data-dept="General" cx="78" cy="36" rx="18" ry="22" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<rect data-part="front-eyes" data-name="Eyes & Vision" data-dept="Eye care" x="68" y="30" width="20" height="6" rx="3" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2" class="fx-body-part"/>' +
+          '<rect data-part="front-mouth" data-name="Mouth, Teeth & Jaw" data-dept="Dental" x="69" y="41" width="18" height="6" rx="3" fill="#fed7aa" stroke="#ea580c" stroke-width="1.2" class="fx-body-part"/>' +
+          '<rect data-part="front-throat" data-name="Neck & Throat" data-dept="General" x="71" y="58" width="14" height="12" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-chest" data-name="Chest & Heart" data-dept="General" d="M54 72 Q78 70 102 72 L97 118 Q78 122 59 118 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-stomach" data-name="Abdomen & Stomach" data-dept="General" d="M59 120 Q78 123 97 120 L95 156 Q78 159 61 156 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-pelvis" data-name="Pelvis & Hips" data-dept="General" d="M60 158 Q78 160 96 158 L101 182 L78 190 L55 182 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-arm-l" data-name="Left Arm & Shoulder" data-dept="General" d="M51 74 L36 80 L28 125 L36 125 L43 85 L49 78 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-hand-l" data-name="Left Forearm & Hand" data-dept="General" d="M28 127 L22 170 Q21 176 25 178 Q29 178 32 173 L36 127 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-arm-r" data-name="Right Arm & Shoulder" data-dept="General" d="M105 74 L120 80 L128 125 L120 125 L113 85 L107 78 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-hand-r" data-name="Right Forearm & Hand" data-dept="General" d="M128 127 L134 170 Q135 176 131 178 Q127 178 124 173 L120 127 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-thigh-l" data-name="Left Thigh & Knee" data-dept="General" d="M56 184 L76 190 L73 246 L57 246 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-thigh-r" data-name="Right Thigh & Knee" data-dept="General" d="M80 190 L100 184 L99 246 L83 246 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-leg-l" data-name="Left Shin & Foot" data-dept="General" d="M57 248 L73 248 L71 292 L53 298 Q50 300 50 294 L57 290 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="front-leg-r" data-name="Right Shin & Foot" data-dept="General" d="M83 248 L99 248 L99 290 L106 294 Q106 300 103 298 L85 292 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+        '</g>' +
+        // ── BACK VIEW ──
+        '<g id="fx-view-back">' +
+          '<ellipse data-part="back-head" data-name="Back of Head" data-dept="General" cx="242" cy="36" rx="18" ry="22" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<rect data-part="back-neck" data-name="Neck & Upper Spine" data-dept="General" x="235" y="58" width="14" height="12" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-upper" data-name="Upper Back & Shoulders" data-dept="General" d="M218 72 Q242 70 266 72 L261 112 Q242 115 223 112 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-lower" data-name="Lower Back & Spine" data-dept="General" d="M223 114 Q242 116 261 114 L259 156 Q242 159 225 156 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-glutes" data-name="Glutes & Pelvis" data-dept="General" d="M224 158 Q242 160 260 158 L265 186 L242 192 L219 186 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-arm-l" data-name="Left Back Arm" data-dept="General" d="M215 74 L200 80 L192 125 L200 125 L207 85 L213 78 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-hand-l" data-name="Left Back Forearm & Hand" data-dept="General" d="M192 127 L186 170 Q185 176 189 178 Q193 178 196 173 L200 127 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-arm-r" data-name="Right Back Arm" data-dept="General" d="M269 74 L284 80 L292 125 L284 125 L277 85 L271 78 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-hand-r" data-name="Right Back Forearm & Hand" data-dept="General" d="M292 127 L298 170 Q299 176 295 178 Q291 178 288 173 L284 127 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-thigh-l" data-name="Left Hamstring & Knee" data-dept="General" d="M220 186 L240 192 L237 246 L221 246 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-thigh-r" data-name="Right Hamstring & Knee" data-dept="General" d="M244 192 L264 186 L263 246 L247 246 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-leg-l" data-name="Left Calf & Heel" data-dept="General" d="M221 248 L237 248 L235 292 L217 298 Q214 300 214 294 L221 290 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+          '<path data-part="back-leg-r" data-name="Right Calf & Heel" data-dept="General" d="M247 248 L263 248 L263 290 L270 294 Q270 300 267 298 L249 292 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" class="fx-body-part"/>' +
+        '</g>' +
+      '</svg>'
     );
-    var list = card.querySelector("#fx-svc-list");
-    services.forEach(function (s) {
-      var btn = document.createElement("button");
-      btn.className = "fx-slot";
-      btn.innerHTML =
-        '<div class="fx-slot-main">' +
-          '<div class="fx-slot-time">' + esc(s.name) + '</div>' +
-          '<div class="fx-slot-meta">' +
-            (s.duration_minutes ? esc(s.duration_minutes) + ' min' : '') +
-            (s.fee ? ' · ₹' + esc(String(s.fee)) : '') +
+  }
+
+  function renderServiceOptions(services, text) {
+    state.lastServices = services || [];
+    renderBodyAreaSelector(services, text);
+  }
+
+  function renderBodyAreaSelector(services, text) {
+    var promptMsg = text || "Where are you experiencing discomfort or symptoms? Please select the affected body area on the diagram below:";
+    addBot(promptMsg);
+
+    var card = addCard(
+      '<div class="fx-body-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<h5 style="margin:0;font-size:14px;color:#0f172a;display:flex;align-items:center;gap:6px">' +
+            '<span>🩺</span> Symptom / Body Area' +
+          '</h5>' +
+          '<div class="fx-view-toggle" style="display:flex;gap:4px">' +
+            '<button class="fx-vtab fx-active" data-view="both">All</button>' +
+            '<button class="fx-vtab" data-view="front">Front</button>' +
+            '<button class="fx-vtab" data-view="back">Back</button>' +
           '</div>' +
-          (s.description ? '<div class="fx-slot-tip">' + esc(s.description) + '</div>' : '') +
-        '</div>';
-      btn.addEventListener("click", function () {
-        list.querySelectorAll(".fx-slot").forEach(function (b) { b.disabled = true; });
-        addUser(s.name);
-        showTyping();
-        send({ type: "select_service", service_id: s.id });
+        '</div>' +
+        '<p class="fx-sub" style="margin:0 0 8px;font-size:11.5px;color:#64748b">' +
+          'Click directly on the human body image to select where you feel discomfort:' +
+        '</p>' +
+        '<div class="fx-body-svg-container" style="background:linear-gradient(180deg,#f8fafc,#f1f5f9);border-radius:14px;padding:6px 2px;border:1px solid #e2e8f0;display:flex;justify-content:center">' +
+          buildBodySvg() +
+        '</div>' +
+        '<div class="fx-selected-badge-box" style="margin-top:10px;padding:9px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px">' +
+          '<div style="font-size:10.5px;color:#0369a1;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">Selected Body Area</div>' +
+          '<div id="fx-chosen-area-name" style="font-size:14px;font-weight:700;color:#0f172a;margin-top:2px">' +
+            'None selected <span style="font-weight:normal;color:#64748b;font-size:12px">(tap on body image)</span>' +
+          '</div>' +
+          '<div id="fx-suggested-dept-box" style="font-size:11.5px;color:#059669;margin-top:3px;display:none">' +
+            'Suggested Department: <b id="fx-suggested-dept-name">General</b>' +
+          '</div>' +
+        '</div>' +
+        '<div class="fx-row" style="margin-top:10px;gap:8px">' +
+          '<button class="fx-btn" id="fx-body-continue-btn" disabled style="flex:2">Continue</button>' +
+          '<button class="fx-btn ghost" id="fx-body-change-btn" style="flex:1;display:none">Change</button>' +
+        '</div>' +
+        '<div style="text-align:center;margin-top:8px">' +
+          '<button class="fx-link" id="fx-body-skip-btn" style="font-size:11px;color:#64748b">Or select hospital department directly →</button>' +
+        '</div>' +
+        '<div class="fx-slots" id="fx-direct-svc-list" style="display:none;margin-top:10px"></div>' +
+      '</div>'
+    );
+
+    var svg = card.querySelector("#fx-body-svg");
+    var chosenNameEl = card.querySelector("#fx-chosen-area-name");
+    var deptBoxEl = card.querySelector("#fx-suggested-dept-box");
+    var deptNameEl = card.querySelector("#fx-suggested-dept-name");
+    var continueBtn = card.querySelector("#fx-body-continue-btn");
+    var changeBtn = card.querySelector("#fx-body-change-btn");
+    var skipBtn = card.querySelector("#fx-body-skip-btn");
+    var directList = card.querySelector("#fx-direct-svc-list");
+
+    var selectedPart = null;
+
+    // View tabs (All / Front / Back zoom)
+    card.querySelectorAll(".fx-vtab").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        card.querySelectorAll(".fx-vtab").forEach(function (t) { t.classList.remove("fx-active"); });
+        tab.classList.add("fx-active");
+        var view = tab.getAttribute("data-view");
+        if (view === "front") {
+          svg.setAttribute("viewBox", "0 0 160 320");
+        } else if (view === "back") {
+          svg.setAttribute("viewBox", "160 0 160 320");
+        } else {
+          svg.setAttribute("viewBox", "0 0 320 320");
+        }
       });
-      list.appendChild(btn);
+    });
+
+    // Body part click handler
+    card.querySelectorAll(".fx-body-part").forEach(function (node) {
+      node.addEventListener("click", function () {
+        card.querySelectorAll(".fx-body-part").forEach(function (p) {
+          p.classList.remove("fx-part-selected");
+        });
+        node.classList.add("fx-part-selected");
+        selectedPart = {
+          id: node.getAttribute("data-part") || "general",
+          name: node.getAttribute("data-name") || "General",
+          dept: node.getAttribute("data-dept") || "General"
+        };
+        chosenNameEl.textContent = selectedPart.name;
+        deptNameEl.textContent = selectedPart.dept;
+        deptBoxEl.style.display = "block";
+        continueBtn.disabled = false;
+        changeBtn.style.display = "inline-flex";
+      });
+    });
+
+    // Change selection button
+    changeBtn.addEventListener("click", function () {
+      selectedPart = null;
+      card.querySelectorAll(".fx-body-part").forEach(function (p) {
+        p.classList.remove("fx-part-selected");
+      });
+      chosenNameEl.innerHTML = 'None selected <span style="font-weight:normal;color:#64748b;font-size:12px">(tap on body image)</span>';
+      deptBoxEl.style.display = "none";
+      continueBtn.disabled = true;
+      changeBtn.style.display = "none";
+    });
+
+    // Direct department selection fallback list
+    if (services && services.length) {
+      services.forEach(function (s) {
+        var btn = document.createElement("button");
+        btn.className = "fx-slot";
+        btn.innerHTML =
+          '<div class="fx-slot-main">' +
+            '<div class="fx-slot-time">' + esc(s.name) + '</div>' +
+            '<div class="fx-slot-meta">' +
+              (s.duration_minutes ? esc(s.duration_minutes) + ' min' : '') +
+              (s.fee ? ' · ₹' + esc(String(s.fee)) : '') +
+            '</div>' +
+          '</div>';
+        btn.addEventListener("click", function () {
+          continueBtn.disabled = true;
+          changeBtn.disabled = true;
+          addUser(s.name);
+          showTyping();
+          send({ type: "select_service", service_id: s.id });
+        });
+        directList.appendChild(btn);
+      });
+    }
+
+    skipBtn.addEventListener("click", function () {
+      directList.style.display = directList.style.display === "none" ? "flex" : "none";
+      skipBtn.textContent = directList.style.display === "none" ? "Or select hospital department directly →" : "Hide departments list ↑";
+    });
+
+    // Continue button
+    continueBtn.addEventListener("click", function () {
+      if (!selectedPart) return;
+      continueBtn.disabled = true;
+      changeBtn.disabled = true;
+      addUser("Discomfort in " + selectedPart.name);
+      state.selectedBodyArea = selectedPart.name;
+
+      // Find matching service from services list
+      var targetService = null;
+      if (services && services.length) {
+        var deptLower = (selectedPart.dept || "").toLowerCase();
+        targetService = services.find(function (s) {
+          var sname = (s.name || "").toLowerCase();
+          return sname.indexOf(deptLower) !== -1 || deptLower.indexOf(sname) !== -1;
+        });
+        if (!targetService) {
+          targetService = services.find(function (s) {
+            return (s.name || "").toLowerCase().indexOf("general") !== -1;
+          }) || services[0];
+        }
+      }
+
+      showTyping();
+      send({
+        type: "select_service",
+        service_id: targetService ? targetService.id : "test-svc-001",
+        body_region: selectedPart.id,
+        description: "Discomfort in " + selectedPart.name
+      });
     });
   }
 
@@ -1148,35 +1343,14 @@
 
   // ── symptom selector (interactive SVG) ───────────────────────────────────
   function openSymptomSelector() {
-    if (!els.panel) return;
-    var overlay = el("div", "fx-sym");
-    var regions = (state.config && state.config.symptom_regions) || [];
-    overlay.innerHTML =
-      '<div class="fx-sym-inner" style="position:relative">' +
-        '<button class="fx-sym-close" id="fx-sym-close">×</button>' +
-        '<h5>Where does it hurt?</h5>' +
-        '<p>Tap the area on the dental chart. This helps us suggest the right service — it is not a diagnosis.</p>' +
-        '<div id="fx-sym-chart"></div>' +
-        '<div class="fx-sym-actions">' +
-          '<button class="fx-btn ghost" id="fx-sym-child">Child\'s teeth</button>' +
-          '<button class="fx-btn ghost" id="fx-sym-jaw">Jaw / TMJ</button>' +
-        '</div>' +
-      '</div>';
-    els.panel.appendChild(overlay);
-    overlay.querySelector("#fx-sym-close").addEventListener("click", function () { overlay.remove(); });
-    overlay.querySelector("#fx-sym-child").addEventListener("click", function () {
-      overlay.remove(); chooseRegion("child-teeth");
-    });
-    overlay.querySelector("#fx-sym-jaw").addEventListener("click", function () {
-      overlay.remove(); chooseRegion("jaw");
-    });
-    overlay.querySelector("#fx-sym-chart").innerHTML = buildToothChart();
-    overlay.querySelectorAll("[data-region]").forEach(function (node) {
-      node.addEventListener("click", function () {
-        overlay.remove();
-        chooseRegion(node.getAttribute("data-region"));
-      });
-    });
+    renderBodyAreaSelector(
+      state.lastServices || [
+        { id: "test-svc-001", name: "General" },
+        { id: "svc_dental", name: "Dental" },
+        { id: "svc_eyecare", name: "Eye care" }
+      ],
+      "Where are you experiencing discomfort? Please tap the affected body area on the diagram below:"
+    );
   }
 
   function chooseRegion(region) {

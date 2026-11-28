@@ -333,6 +333,10 @@ async def _dispatch(agent: BookingAgent, adapter, audit: AuditLogger,
         return agent.show_initial_menu()
 
     if mtype == "select_service":
+        if data.get("description"):
+            agent.state["problem_description"] = data.get("description")
+        if data.get("body_region"):
+            agent.state["body_region"] = data.get("body_region")
         return await agent.handle_select_service(data.get("service_id", ""))
 
     if mtype == "select_date":
