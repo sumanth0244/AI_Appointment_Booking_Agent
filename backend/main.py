@@ -151,6 +151,7 @@ async def widget_js():
 
 
 @app.get("/")
+@app.get("/index.html")
 async def demo_page():
     path = WIDGET_DIR / "index.html"
     if not path.exists():
@@ -161,6 +162,7 @@ async def demo_page():
 
 @app.get("/admin")
 @app.get("/admin/")
+@app.get("/admin/index.html")
 async def admin_page():
     path = ADMIN_DIR / "index.html"
     if not path.exists():
