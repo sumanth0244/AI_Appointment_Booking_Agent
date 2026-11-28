@@ -103,7 +103,7 @@ async def seed_demo_data(force: bool = False) -> bool:
         if not existing:
             clinic = Clinic(
                 id=DEMO_CLINIC_ID,
-                name="Foxwel Hospital",
+                name="CliniQ Hospital",
                 logo_url="https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=120&h=120&fit=crop",
                 primary_color="#0ea5e9",
                 greeting={
