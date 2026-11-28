@@ -1,5 +1,6 @@
 """SMS / WhatsApp notifications with .ics calendar invite generation."""
 from config import settings
+from services.otp_service import mask_phone
 
 
 class NotificationService:
@@ -17,7 +18,7 @@ class NotificationService:
             await self._send_whatsapp(phone, message, ics)
         else:
             await self._send_sms(phone, message)
-        print(f"[NOTIFICATION] {phone}: {message}")
+        print(f"[NOTIFICATION] {mask_phone(phone)}: {booking.get('reference', '')}")
 
     def _generate_ics(self, booking: dict) -> str:
         from datetime import datetime
@@ -44,10 +45,10 @@ class NotificationService:
             client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
             client.messages.create(body=message, from_=settings.TWILIO_PHONE, to=phone)
         else:
-            print(f"[SMS TEST] {phone}: {message}")
+            print(f"[SMS TEST] {mask_phone(phone)}: {message}")
 
     async def _send_whatsapp(self, phone: str, message: str, ics: str):
-        print(f"[WHATSAPP TEST] {phone}: {message}")
+        print(f"[WHATSAPP TEST] {mask_phone(phone)}: {message}")
 
     async def send_cancellation(self, booking: dict, phone: str, refund_info: dict):
         message = (

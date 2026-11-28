@@ -488,3 +488,38 @@ async def test_send_and_verify_otp_zapier_success(audit):
         verify_res = await svc.verify_otp(phone, session_id, otp_str)
         assert verify_res["ok"] is True
 
+
+# ---------------------------------------------------------------------------
+# Test 13: Phone normalization & validation
+# ---------------------------------------------------------------------------
+
+def test_phone_normalization_indian_numbers():
+    from services.agent import BookingAgent
+    assert BookingAgent.normalize_phone("7022797817") == "+917022797817"
+    assert BookingAgent.normalize_phone("07022797817") == "+917022797817"
+    assert BookingAgent.normalize_phone("+917022797817") == "+917022797817"
+    assert BookingAgent.normalize_phone("917022797817") == "+917022797817"
+    assert BookingAgent.normalize_phone("+91 70227 97817") == "+917022797817"
+    assert BookingAgent.normalize_phone("+91-70227-97817") == "+917022797817"
+    assert BookingAgent.normalize_phone("(07022) 797817") == "+917022797817"
+
+    # Invalid numbers
+    assert BookingAgent.normalize_phone("0000000000") is None
+    assert BookingAgent.normalize_phone("1234567890") is None
+    assert BookingAgent.normalize_phone("5555555555") is None
+    assert BookingAgent.normalize_phone("invalid") is None
+    assert BookingAgent.normalize_phone("") is None
+
+
+# ---------------------------------------------------------------------------
+# Test 14: MockFHIRAdapter find_patient fallback does not crash with ImportError
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_find_patient_fallback_no_import_error():
+    from integrations.mock_fhir import MockFHIRAdapter
+    adapter = MockFHIRAdapter({"clinic_id": "clinic_demo"})
+    res = await adapter.find_patient("+917022797817", "clinic_demo")
+    # Should safely return None (or patient dict if exists), without raising ImportError
+    assert res is None or isinstance(res, dict)
+

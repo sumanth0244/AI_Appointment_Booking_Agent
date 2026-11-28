@@ -49,6 +49,9 @@ async def _post_process(agent: BookingAgent, result: dict,
             otp_res = await otp_service.send_otp(
                 phone, agent.session_id, clinic_name=clinic_name
             )
+            if not otp_res.get("ok"):
+                # If OTP delivery failed, revert stage so patient details can be corrected / resubmitted
+                agent.state["stage"] = "awaiting_patient_details"
             result.update({
                 "phone": mask_phone(phone),
                 "sent": otp_res["ok"],
@@ -530,7 +533,9 @@ async def chat_ws(websocket: WebSocket, clinic_id: str,
                 result = await _dispatch(agent, adapter, audit, otp_service,
                                          payment_service, notifier, data)
             except Exception as exc:
-                print(f"[WS ERROR] {exc}")
+                import traceback
+                print(f"[WS ERROR] {type(exc).__name__}: {exc}")
+                traceback.print_exc()
                 result = {"type": "error",
                           "message": "Something went wrong. Please try again."}
             await websocket.send_json(result)

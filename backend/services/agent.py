@@ -280,15 +280,18 @@ class BookingAgent:
         if raw.startswith("+"):
             cleaned = "+" + re.sub(r"\D", "", raw)
             if re.fullmatch(r"\+[1-9]\d{7,14}", cleaned):
+                if cleaned.startswith("+91") and len(cleaned) == 13:
+                    if cleaned[3] not in "6789":
+                        return None
                 return cleaned
         digits = re.sub(r"\D", "", raw)
-        if len(digits) == 10:
+        if len(digits) == 10 and digits[0] in "6789":
             return "+91" + digits
-        if len(digits) == 12 and digits.startswith("91"):
-            return "+" + digits
-        if len(digits) == 11 and digits.startswith("0"):
+        if len(digits) == 11 and digits.startswith("0") and digits[1] in "6789":
             return "+91" + digits[1:]
-        if 11 <= len(digits) <= 15:
+        if len(digits) == 12 and digits.startswith("91") and digits[2] in "6789":
+            return "+" + digits
+        if 11 <= len(digits) <= 15 and digits[0] != "0":
             return "+" + digits
         return None
 

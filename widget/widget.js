@@ -69,6 +69,13 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   function money(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+  function maskPhone(p) {
+    if (!p) return "";
+    var s = String(p).trim();
+    if (s.length <= 4) return "****";
+    var prefix = s.startsWith("+") && s.length > 7 ? s.slice(0, 3) : "";
+    return prefix + "****" + s.slice(-4);
+  }
   function el(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -500,9 +507,13 @@
         renderConsent();
         break;
       case "otp_required":
-        addBot("A 6-digit code was sent to " + (d.phone || "your phone") + ".");
-        if (d.message) addBot(d.message);
-        renderOTP(d);
+        if (d.sent === false) {
+          addBot(d.message || "Unable to send verification code. Please check your mobile number and try again.");
+          renderPatientDetailsForm("Please verify or correct your mobile number:", null, state.patientPhone || "");
+        } else {
+          addBot(d.message || ("A 6-digit code was sent to " + (d.phone || "your phone") + "."));
+          renderOTP(d);
+        }
         break;
       case "payment_required":
         renderPayment(d.payment || {});
@@ -864,10 +875,16 @@
       var name = nameEl.value.trim();
       var phone = phoneEl.value.trim();
       if (name.length < 2) { nameEl.style.borderColor = "#ef4444"; nameEl.focus(); return; }
-      if (phone.length < 10) { phoneEl.style.borderColor = "#ef4444"; phoneEl.focus(); return; }
+      var digits = phone.replace(/\D/g, "");
+      if (digits.length < 10 || (digits.length === 10 && !/^[6-9]/.test(digits))) {
+        phoneEl.style.borderColor = "#ef4444";
+        phoneEl.focus();
+        addBot("Please enter a valid 10-digit mobile number (e.g. 9876543210 or +919876543210).");
+        return;
+      }
       btn.disabled = true;
       state.patientPhone = phone;
-      addUser(name + " · " + phone);
+      addUser(name + " · " + maskPhone(phone));
       showTyping();
       send({ type: "submit_patient_details", name: name, phone: phone, consent: true });
     });

@@ -123,7 +123,7 @@ class OTPService:
                 "This phone number is unverified on the Twilio trial account. "
                 "Please add it to Verified Caller IDs in the Twilio Console or use a verified number.",
             )
-        if code in (21211, 21408, 21614):
+        if code in (21211, 21408, 21614, 60220):
             return (
                 "invalid_phone",
                 "The phone number format is invalid or cannot receive SMS. "
@@ -134,15 +134,20 @@ class OTPService:
                 "auth_error",
                 "Twilio authentication failed. Please verify TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN in .env.",
             )
+        if code in (60202, 60203, 60212):
+            return (
+                "max_attempts",
+                "Too many verification attempts for this code or number. Please wait a moment and request a new OTP.",
+            )
+        if code in (20429, 60207):
+            return (
+                "rate_limited",
+                "Too many verification requests sent to this number. Please wait a few minutes before trying again.",
+            )
         if code == 60200:
             return (
                 "invalid_otp",
                 "Invalid verification code. Please check the code and try again.",
-            )
-        if code == 60203:
-            return (
-                "max_attempts",
-                "Max verification attempts reached for this code. Please request a new OTP.",
             )
 
         return (

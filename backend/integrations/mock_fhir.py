@@ -219,7 +219,8 @@ class MockFHIRAdapter(BookingInterface):
                 return resp.json()
 
         # Fallback to local Foxwel database if not in mock clinic
-        from models.database import Patient, and_, async_session, select
+        from sqlalchemy import and_, select
+        from models.database import Patient, async_session
         try:
             async with async_session() as s:
                 res = await s.execute(
